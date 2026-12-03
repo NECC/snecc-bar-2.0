@@ -20,6 +20,7 @@ model User {
   handledTransactions BalanceTransaction[]  @relation("Handler")
   handledLosses       StockLoss[]           @relation("LossHandler")
   purchases           PurchaseTransaction[] @relation("UserPurchases")
+  safeTransactions    SafeTransaction[]     @relation("SafeHandler")
  
   createdAt           DateTime              @default(now())
   updatedAt           DateTime              @updatedAt
@@ -100,9 +101,25 @@ model PurchaseTransaction {
 }
 
 model Safe {
+  id              String            @id @default(cuid())
+  balance         Int               @default(0)
+  last_updated    DateTime          @default(now())
+
+
+  transactions    SafeTransaction[] @relation("Safe")
+
+}
+
+model SafeTransaction {
   id            String      @id @default(cuid())
-  balance       Int         @default(0)
-  last_updated  DateTime    @default(now())
+  safe_id       String
+  type          TransactionType
+  amount        Int         @default(0)
+  handler_id    String
+  date          DateTime    @default(now())
+
+  safe          Safe        @relation("Safe", fields: [safe_id], references: [id])
+  handler       User        @relation("SafeHandler",fields: [handler_id], references: [id])
 }
 
 enum Roles {

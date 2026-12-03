@@ -3,6 +3,8 @@ import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 
+const SAFE_ID = process.env.SAFE_ID;
+
 export const GET = auth(async function GET(req) {
   if (!req.auth) {
     return NextResponse.json({ message: "Not authenticated" }, { status: 401 });
@@ -11,13 +13,9 @@ export const GET = auth(async function GET(req) {
   }
 
   try {
-    let safe = await prisma.safe.findFirst();
+    const safe = await prisma.safe.findUnique({ where: { id: SAFE_ID } });
     if (!safe) {
-      safe = await prisma.safe.create({
-        data: {
-          balance: 0,
-        },
-      });
+      return NextResponse.json({ message: "Safe not found" }, { status: 404 });
     }
 
     // 1. Calcular o saldo total de todos os utilizadores

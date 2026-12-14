@@ -7,6 +7,7 @@ import {
   Search,
   Receipt
 } from "lucide-react";
+import { BsSafe } from "react-icons/bs";
 
 type Transaction = {
   id: string,
@@ -28,7 +29,7 @@ const formatAmount = (cents: number) => euro.format(cents / 100);
 
 export default function TransactionsPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedType, setSelectedType] = useState<"TODAS" | "Carregamento" | "Compra" | "Ajuste">("TODAS");
+  const [selectedType, setSelectedType] = useState<"TODAS" | "Carregamento" | "Compra" | "Ajuste" | "Cofre" >("TODAS");
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   
@@ -62,7 +63,18 @@ export default function TransactionsPage() {
         timestamp: new Date(tx.date).getTime(),
       }));
 
-      setTransactions([...fromBalance, ...fromPurchase]);
+      const fromSafe = (data.s_transactions ?? []).map((tx: any) => ({
+        id: `s-${tx.id}`,
+        email: "Cofre do Bar",
+        item: null,
+        type: "Cofre",
+        amount: formatAmount(tx.amount),
+        admin: tx.handler ?? "Sistema",
+        date: new Date(tx.date).toLocaleString("pt-PT", {year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}),
+        timestamp: new Date(tx.date).getTime(),
+      }));
+
+      setTransactions([...fromBalance, ...fromPurchase, ...fromSafe]);
     } catch (error) {
       console.error("Error fetching transactions data:", error);
     }
@@ -134,7 +146,7 @@ export default function TransactionsPage() {
 
               {/* Seletor do Tipo de Transação */}
               <div className="flex items-center gap-1 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
-                {(["TODAS", "Carregamento", "Compra", "Ajuste"] as const).map((type) => (
+                {(["TODAS", "Carregamento", "Compra", "Ajuste", "Cofre"] as const).map((type) => (
                   <button
                     key={type}
                     onClick={() => setSelectedType(type)}
@@ -144,7 +156,7 @@ export default function TransactionsPage() {
                         : "bg-white dark:bg-white text-slate-600 dark:text-slate-600 border-slate-200 dark:border-slate-200 hover:bg-slate-50 dark:hover:bg-slate-50"
                     }`}
                   >
-                    {type === "TODAS" ? "Todas" : type === "Carregamento" ? "Depósitos" : type === "Compra" ? "Compras" : "Ajustes"}
+                    {type === "TODAS" ? "Todas" : type === "Carregamento" ? "Depósitos" : type === "Compra" ? "Compras" : type === "Cofre" ? "Cofre" : "Ajustes"}
                   </button>
                 ))}
               </div>
@@ -165,13 +177,13 @@ export default function TransactionsPage() {
                   {/* Ícone, Nome/Email e Detalhes */}
                   <div className="flex items-center gap-3">
                     <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold flex-shrink-0 ${
-                      tx.type === "Carregamento" 
+                      (tx.type === "Carregamento" || (tx.type === "Cofre" && !tx.amount.startsWith("-"))) 
                         ? "bg-emerald-100 dark:bg-emerald-100 text-emerald-700 dark:text-emerald-700" 
-                        : tx.type === "AJUSTE"
+                        : (tx.type === "AJUSTE" || (tx.type === "Cofre" && tx.amount.startsWith("-")))
                         ? "bg-rose-100 dark:bg-rose-100 text-rose-700 dark:text-rose-700"
                         : "bg-blue-100 dark:bg-blue-100 text-blue-700 dark:text-blue-700"
                     }`}>
-                      {tx.type === "Carregamento" ? <ArrowDownLeft className="w-4 h-4" /> : <ArrowUpRight className="w-4 h-4" />}
+                      {tx.type === "Carregamento" ? <ArrowDownLeft className="w-4 h-4" /> : tx.type === "Cofre" ? <BsSafe className="w-4 h-4" /> : <ArrowUpRight className="w-4 h-4" />}
                     </div>
 
                     <div>

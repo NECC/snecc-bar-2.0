@@ -72,8 +72,29 @@ export const GET = auth(async function GET(req) {
       date: transaction.date,
     }));
 
+    const safeTransactions = await prisma.safeTransaction.findMany({
+      include: {
+        handler: {
+          select: {
+            email: true,
+          },
+        },
+      },
+      orderBy: {
+        date: "desc",
+      },
+    });
+
+    const safe_formmated = safeTransactions.map((transaction) => ({
+      id: transaction.id,
+      handler: transaction.handler?.email ?? "Sistema",
+      type: transaction.type,
+      amount: transaction.amount,
+      date: transaction.date,
+    }));
+
     return NextResponse.json(
-      { b_transactions: balance_formmated, p_transactions: purchase_formmated },
+      { b_transactions: balance_formmated, p_transactions: purchase_formmated, s_transactions: safe_formmated },
       { status: 200 }
     );
   } catch (error) {
